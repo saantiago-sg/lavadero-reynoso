@@ -1,0 +1,24 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import logo from '../assets/img/logo.png';
+import { waLink, mensajeTurno } from '../data/negocio';
+---
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="topbar">
+  <div class="container topbar__inner">
+    <a href="/" class="topbar__logo" aria-label="Lavadero Reynoso, inicio">
+      <Image src={logo} alt="Lavadero Reynoso" height={40} densities={[1, 2]} loading="eager" />
+    </a>
+    <nav class="topbar__nav" aria-label="Principal">
+      <a href="/#servicios">Servicios</a>
+      <a href="/#trabajos">Trabajos</a>
+      <a href="/#opiniones">Opiniones</a>
+      <a href="/#turnos">Turnos</a>
+      <a href="/#ubicacion">Ubicación</a>
+    </nav>
+    <a class="btn btn--wa btn--sm" href={waLink(mensajeTurno)} target="_blank" rel="noopener">
+      <Icon name="whatsapp" size={18} /> Turnos
+    </a>
+  </div>
+</header>

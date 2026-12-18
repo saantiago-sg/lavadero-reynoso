@@ -1,4 +1,9 @@
-[[redirects]]
-from = "/*"
-to = "/index.html"
-status = 200
+# El sitio vive en la subcarpeta lavadero-reynoso/ (Astro, generación estática).
+# Redirecciones y headers: lavadero-reynoso/public/_redirects y _headers
+[build]
+  base = "lavadero-reynoso"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22.22.0"

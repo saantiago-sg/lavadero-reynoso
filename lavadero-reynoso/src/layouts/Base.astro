@@ -1,0 +1,112 @@
+---
+import '../styles/global.css';
+import { negocio, servicios, direccionCompleta } from '../data/negocio';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Imagen para compartir (ruta dentro de /public) */
+  ogImage?: string;
+  noindex?: boolean;
+  /** Incluir el Schema.org LocalBusiness (solo en la home) */
+  schema?: boolean;
+}
+
+const { title, description, ogImage = '/og-image.jpg', noindex = false, schema = false } = Astro.props;
+const site = Astro.site ?? new URL(negocio.url);
+const canonical = new URL(Astro.url.pathname, site).href;
+const ogImageUrl = new URL(ogImage, site).href;
+
+const d = negocio.direccion;
+const localBusiness = {
+  '@context': 'https://schema.org',
+  '@type': 'AutoWash',
+  '@id': `${site.href}#negocio`,
+  name: negocio.nombre,
+  description: `${negocio.descripcionCorta}. Lavado exterior e interior, lavado de motor, tapizados, pulido, ópticas y llantas.`,
+  url: site.href,
+  image: ogImageUrl,
+  logo: new URL('/icon-512.png', site).href,
+  telephone: negocio.telefonoSchema,
+  ...(negocio.email ? { email: negocio.email } : {}),
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: d.calle,
+    addressLocality: d.ciudad,
+    addressRegion: d.provincia,
+    postalCode: d.codigoPostal,
+    addressCountry: d.pais,
+  },
+  ...(d.lat != null && d.lng != null
+    ? { geo: { '@type': 'GeoCoordinates', latitude: d.lat, longitude: d.lng } }
+    : {}),
+  ...(negocio.googleMapsUrl ? { hasMap: negocio.googleMapsUrl } : {}),
+  areaServed: { '@type': 'City', name: 'Tandil' },
+  openingHoursSpecification: negocio.horarios.map((h) => ({
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: h.dias.map(
+      (x) =>
+        ({ Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday', Su: 'Sunday' })[x],
+    ),
+    opens: h.abre,
+    closes: h.cierra,
+  })),
+  sameAs: [negocio.instagram],
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: 'Servicios',
+    itemListElement: servicios.map((s) => ({
+      '@type': 'Offer',
+      itemOffered: { '@type': 'Service', name: s.nombre, description: s.descripcion },
+      ...(s.precioDesde != null
+        ? {
+            priceSpecification: {
+              '@type': 'PriceSpecification',
+              minPrice: s.precioDesde,
+              priceCurrency: 'ARS',
+            },
+          }
+        : {}),
+    })),
+  },
+};
+---
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <link rel="preload" href="/fonts/chakra-petch-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin />
+
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0b0b0c" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:site_name" content={negocio.nombre} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${negocio.nombre}: lavadero de autos en ${direccionCompleta}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <meta name="geo.region" content="AR-B" />
+    <meta name="geo.placename" content="Tandil" />
+
+    {schema && <script type="application/ld+json" set:html={JSON.stringify(localBusiness)} />}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

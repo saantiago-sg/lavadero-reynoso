@@ -1,0 +1,15 @@
+---
+import { negocio, direccionCompleta } from '../data/negocio';
+const year = new Date().getFullYear();
+---
+<footer class="footer">
+  <div class="container footer__inner">
+    <p class="footer__brand">{negocio.nombre}</p>
+    <p>
+      {direccionCompleta} ·
+      <a href={`tel:+${negocio.whatsapp}`}>{negocio.telefonoVisible}</a> ·
+      <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}</a>
+    </p>
+    <p class="footer__copy">© {year} {negocio.nombre}. Lavadero de autos en Tandil.</p>
+  </div>
+</footer>

@@ -1,0 +1,116 @@
+---
+import Icon from './Icon.astro';
+import { negocio, servicios } from '../data/negocio';
+---
+<form class="turno" id="form-turno" data-wa={negocio.whatsapp} data-email={negocio.email} novalidate>
+  <div class="campo">
+    <label for="t-nombre">Tu nombre</label>
+    <input id="t-nombre" name="nombre" type="text" autocomplete="given-name" required />
+  </div>
+
+  <div class="campo-fila">
+    <div class="campo">
+      <label for="t-vehiculo">Vehículo</label>
+      <select id="t-vehiculo" name="vehiculo">
+        <option>Auto</option>
+        <option>Camioneta / SUV</option>
+        <option>Moto</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label for="t-modelo">Modelo <span class="opc">(opcional)</span></label>
+      <input id="t-modelo" name="modelo" type="text" placeholder="Ej: Gol Trend" />
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="t-servicio">Servicio</label>
+    <select id="t-servicio" name="servicio" required>
+      <option value="" disabled selected>Elegí un servicio</option>
+      {servicios.map((s) => <option>{s.nombre}</option>)}
+      <option>Otro / no sé, necesito asesoramiento</option>
+    </select>
+  </div>
+
+  <div class="campo-fila">
+    <div class="campo">
+      <label for="t-dia">Día preferido</label>
+      <input id="t-dia" name="dia" type="date" />
+    </div>
+    <div class="campo">
+      <label for="t-franja">Horario</label>
+      <select id="t-franja" name="franja">
+        <option>Por la mañana</option>
+        <option>Por la tarde</option>
+        <option>Me da igual</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="campo">
+    <label for="t-comentario">Comentario <span class="opc">(opcional)</span></label>
+    <textarea id="t-comentario" name="comentario" rows="2" placeholder="Ej: tiene pelos de perro, manchas en el asiento…"></textarea>
+  </div>
+
+  <p class="turno__error" role="alert" hidden>Completá tu nombre y elegí un servicio.</p>
+
+  <button type="submit" class="btn btn--wa btn--lg btn--block">
+    <Icon name="whatsapp" size={24} /> Enviar pedido por WhatsApp
+  </button>
+  {
+    negocio.email && (
+      <button type="submit" value="email" class="btn btn--ghost btn--block">
+        <Icon name="mail" size={20} /> Prefiero enviarlo por email
+      </button>
+    )
+  }
+  <p class="turno__nota">El turno queda confirmado cuando te respondemos.</p>
+</form>
+
+<script>
+  const form = document.getElementById('form-turno') as HTMLFormElement | null;
+  if (form) {
+    const dia = form.querySelector<HTMLInputElement>('#t-dia');
+    const hoy = new Date();
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (dia) dia.min = iso(hoy);
+
+    const fechaLinda = (v: string) => {
+      if (!v) return '';
+      const [y, m, d] = v.split('-').map(Number);
+      const f = new Date(y, m - 1, d);
+      return `${f.toLocaleDateString('es-AR', { weekday: 'long' })} ${d}/${m}`;
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const get = (k: string) => String(data.get(k) ?? '').trim();
+      const error = form.querySelector<HTMLElement>('.turno__error');
+      if (!get('nombre') || !get('servicio')) {
+        if (error) error.hidden = false;
+        return;
+      }
+      if (error) error.hidden = true;
+
+      const vehiculo = [get('vehiculo'), get('modelo')].filter(Boolean).join(' ');
+      const lineas = [
+        `Hola Lavadero Reynoso! Soy ${get('nombre')} y quiero pedir un turno.`,
+        `• Servicio: ${get('servicio')}`,
+        `• Vehículo: ${vehiculo}`,
+        get('dia') ? `• Día: ${fechaLinda(get('dia'))} (${get('franja').toLowerCase()})` : `• Horario: ${get('franja').toLowerCase()}`,
+        get('comentario') ? `• Comentario: ${get('comentario')}` : '',
+      ].filter(Boolean);
+      const texto = lineas.join('\n');
+
+      const viaEmail = (e as SubmitEvent).submitter?.getAttribute('value') === 'email';
+      const url = viaEmail
+        ? `mailto:${form.dataset.email}?subject=${encodeURIComponent('Pedido de turno - ' + get('nombre'))}&body=${encodeURIComponent(texto)}`
+        : `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(texto)}`;
+
+      if (viaEmail) window.location.href = url;
+      else window.open(url, '_blank', 'noopener');
+    });
+  }
+</script>

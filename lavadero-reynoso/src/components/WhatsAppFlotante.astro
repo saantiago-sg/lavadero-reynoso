@@ -1,0 +1,7 @@
+---
+import Icon from './Icon.astro';
+import { waLink, mensajeTurno } from '../data/negocio';
+---
+<a class="wa-float" href={waLink(mensajeTurno)} target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp">
+  <Icon name="whatsapp" size={32} />
+</a>

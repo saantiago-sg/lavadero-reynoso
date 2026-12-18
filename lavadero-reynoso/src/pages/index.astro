@@ -1,0 +1,331 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import WhatsAppFlotante from '../components/WhatsAppFlotante.astro';
+import FormTurno from '../components/FormTurno.astro';
+import {
+  negocio,
+  servicios,
+  productos,
+  trabajos,
+  antesDespues,
+  resenas,
+  waLink,
+  mensajeTurno,
+  direccionCompleta,
+  formatearPrecio,
+} from '../data/negocio';
+
+import heroImg from '../assets/img/hero-lavado.jpg';
+import logoStretch from '../assets/img/marcas/stretch.png';
+import logoMeguiars from '../assets/img/marcas/meguiars.png';
+import logoStihl from '../assets/img/marcas/stihl.png';
+
+const title = 'Lavadero de autos en Tandil | Lavadero Reynoso';
+const description = `Lavado de autos, camionetas y motos en Tandil: exterior, interior, motor, tapizados, pulido y ópticas. ${negocio.direccion.calle}. Reservá tu turno por WhatsApp.`;
+
+const h = negocio.horarios;
+// "08:00" → "8", "13:30" → "13:30"
+const hora = (s: string) => s.replace(/^0/, '').replace(':00', '');
+const horarioCorto = h.map((x) => `${x.etiqueta} de ${hora(x.abre)} a ${hora(x.cierra)} h`).join(' · ');
+
+const d = negocio.direccion;
+const mapaQuery = d.lat != null && d.lng != null ? `${d.lat},${d.lng}` : `${negocio.nombre}, ${direccionCompleta}`;
+const mapaEmbed = `https://maps.google.com/maps?q=${encodeURIComponent(mapaQuery)}&z=16&output=embed`;
+const mapaLink =
+  negocio.googleMapsUrl ||
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapaQuery)}`;
+const resenasLink =
+  negocio.googleResenasUrl ||
+  `https://www.google.com/search?q=${encodeURIComponent(`${negocio.nombre} ${d.ciudad} reseñas`)}`;
+---
+<Base title={title} description={description} schema>
+  <Header />
+
+  <main id="contenido">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-titulo">
+      <Image
+        src={heroImg}
+        alt=""
+        class="hero__bg"
+        widths={[480, 768, 1080, 1440, 1920]}
+        sizes="100vw"
+        loading="eager"
+        fetchpriority="high"
+        quality={60}
+      />
+      <div class="hero__content container">
+        <p class="hero__kicker"><Icon name="pin" size={16} /> {negocio.direccion.calle} · {negocio.direccion.ciudad}</p>
+        <h1 id="hero-titulo">Lavadero de autos en Tandil</h1>
+        <p class="hero__lead">
+          Lavado, pulido y detailing para <strong>autos, camionetas y motos</strong>. Dejalo como nuevo sin perder tiempo.
+        </p>
+        <div class="hero__ctas">
+          <a class="btn btn--wa btn--lg" href={waLink(mensajeTurno)} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={24} /> Reservá por WhatsApp
+          </a>
+          <a class="btn btn--ghost" href="#servicios">Ver servicios y precios</a>
+        </div>
+        <ul class="hero__facts">
+          <li><Icon name="clock" size={18} /> {horarioCorto}</li>
+          <li>
+            <Icon name="phone" size={18} />
+            <a href={`tel:+${negocio.whatsapp}`}>{negocio.telefonoVisible}</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SERVICIOS -->
+    <section id="servicios" class="section section--light" aria-labelledby="servicios-titulo">
+      <div class="container">
+        <header class="section__head">
+          <p class="eyebrow">Servicios</p>
+          <h2 id="servicios-titulo">Qué hacemos y cuánto cuesta</h2>
+          <p class="section__sub">Precios orientativos para autos. Camionetas y SUVs pueden tener un adicional.</p>
+        </header>
+
+        <ul class="servicios" role="list">
+          {
+            servicios.map((s) => (
+              <li class:list={['servicio', { 'servicio--destacado': s.destacado }]}>
+                <Image
+                  src={s.imagen}
+                  alt={s.alt}
+                  class="servicio__img"
+                  widths={[160, 320, 480, 640]}
+                  sizes="(min-width: 900px) 360px, (min-width: 600px) 45vw, 112px"
+                  quality={62}
+                />
+                <div class="servicio__body">
+                  {s.destacado && <span class="badge">Más pedido</span>}
+                  <h3>{s.nombre}</h3>
+                  <p class="servicio__desc">{s.descripcion}</p>
+                  <div class="servicio__meta">
+                    <span class="precio">
+                      {s.precioDesde != null ? (
+                        <>
+                          <small>desde</small> {formatearPrecio(s.precioDesde)}
+                        </>
+                      ) : (
+                        <span class="precio--consultar">Consultá precio</span>
+                      )}
+                    </span>
+                    {s.tiempo && (
+                      <span class="tiempo">
+                        <Icon name="timer" size={16} /> {s.tiempo}
+                      </span>
+                    )}
+                  </div>
+                  <a
+                    class="servicio__cta"
+                    href={waLink(`Hola Lavadero Reynoso! Quiero un turno para: ${s.nombre}.`)}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Reservar <Icon name="arrow" size={16} />
+                  </a>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="nota-productos">{productos}</p>
+      </div>
+    </section>
+
+    <!-- ANTES / DESPUÉS (solo si hay fotos cargadas) -->
+    {
+      antesDespues.length > 0 && (
+        <section id="antes-despues" class="section section--dark" aria-labelledby="ad-titulo">
+          <div class="container">
+            <header class="section__head">
+              <p class="eyebrow">Resultados</p>
+              <h2 id="ad-titulo">Antes y después</h2>
+              <p class="section__sub">Deslizá para comparar.</p>
+            </header>
+            <div class="ad-grid">
+              {antesDespues.map((p) => (
+                <figure class="ad" style="--pos: 50%">
+                  <div class="ad__frame">
+                    <Image src={p.despues} alt={`${p.titulo}: después`} widths={[400, 700, 1000]} sizes="(min-width: 900px) 50vw, 100vw" quality={65} class="ad__img" />
+                    <div class="ad__antes">
+                      <Image src={p.antes} alt={`${p.titulo}: antes`} widths={[400, 700, 1000]} sizes="(min-width: 900px) 50vw, 100vw" quality={65} class="ad__img" />
+                    </div>
+                    <span class="ad__tag ad__tag--antes">Antes</span>
+                    <span class="ad__tag ad__tag--despues">Después</span>
+                    <input class="ad__range" type="range" min="0" max="100" value="50" aria-label={`Comparar antes y después: ${p.titulo}`} />
+                  </div>
+                  <figcaption>{p.titulo}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- TRABAJOS -->
+    <section id="trabajos" class="section section--dark" aria-labelledby="trabajos-titulo">
+      <div class="container">
+        <header class="section__head">
+          <p class="eyebrow">Trabajos</p>
+          <h2 id="trabajos-titulo">Así quedan los autos</h2>
+        </header>
+        <ul class="galeria" role="list">
+          {
+            trabajos.map((t) => (
+              <li>
+                <Image src={t.imagen} alt={t.alt} widths={[240, 400, 600]} sizes="(min-width: 900px) 20vw, 50vw" quality={62} />
+              </li>
+            ))
+          }
+        </ul>
+        <p class="center">
+          <a class="btn btn--ghost" href={negocio.instagram} target="_blank" rel="noopener">
+            <Icon name="instagram" size={20} /> Más trabajos en {negocio.instagramUsuario}
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <!-- OPINIONES -->
+    <section id="opiniones" class="section section--light" aria-labelledby="opiniones-titulo">
+      <div class="container">
+        <header class="section__head">
+          <p class="eyebrow">Opiniones</p>
+          <h2 id="opiniones-titulo">Lo que dicen nuestros clientes</h2>
+        </header>
+        {
+          resenas.length > 0 && (
+            <ul class="resenas" role="list">
+              {resenas.map((r) => (
+                <li class="resena">
+                  <p class="estrellas" aria-label={`${r.estrellas} de 5 estrellas`}>
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <Icon name="star" size={18} class={i < r.estrellas ? 'on' : 'off'} />
+                    ))}
+                  </p>
+                  <blockquote>“{r.texto}”</blockquote>
+                  <p class="resena__autor">
+                    {r.autor}
+                    {r.fecha && <span> · {r.fecha}</span>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        <div class="resenas-cta">
+          <p>¿Ya nos visitaste? Tu opinión ayuda a otros vecinos de Tandil a elegirnos.</p>
+          <a class="btn btn--dark" href={resenasLink} target="_blank" rel="noopener">
+            <Icon name="star" size={18} /> {negocio.googleResenasUrl ? 'Dejanos tu reseña en Google' : 'Ver opiniones en Google'}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TURNOS -->
+    <section id="turnos" class="section section--dark" aria-labelledby="turnos-titulo">
+      <div class="container container--narrow">
+        <header class="section__head">
+          <p class="eyebrow">Turnos</p>
+          <h2 id="turnos-titulo">Pedí tu turno en 1 minuto</h2>
+          <p class="section__sub">Completá los datos y te abrimos WhatsApp con el mensaje listo para enviar. Te confirmamos el horario por ahí.</p>
+        </header>
+        <FormTurno />
+      </div>
+    </section>
+
+    <!-- NOSOTROS + MARCAS -->
+    <section id="nosotros" class="section section--light" aria-labelledby="nosotros-titulo">
+      <div class="container nosotros">
+        <div>
+          <p class="eyebrow">Nosotros</p>
+          <h2 id="nosotros-titulo">Cuidamos tu auto como si fuera nuestro</h2>
+          <p>
+            Somos un lavadero de Tandil especializado en lavado de autos, pintura con Stretch, pulidos y abrillantados,
+            restauración de ópticas y pintura de llantas. Trabajamos con productos profesionales para que el resultado dure.
+          </p>
+        </div>
+        <ul class="marcas" role="list" aria-label="Marcas con las que trabajamos">
+          <li><Image src={logoMeguiars} alt="Meguiar's" height={52} densities={[1, 2]} /></li>
+          <li><Image src={logoStretch} alt="Stretch" height={34} densities={[1, 2]} /></li>
+          <li><Image src={logoStihl} alt="STIHL" height={30} densities={[1, 2]} /></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- UBICACIÓN -->
+    <section id="ubicacion" class="section section--dark" aria-labelledby="ubicacion-titulo">
+      <div class="container ubicacion">
+        <div class="ubicacion__info">
+          <p class="eyebrow">Dónde estamos</p>
+          <h2 id="ubicacion-titulo">Horarios y ubicación</h2>
+          <ul class="datos" role="list">
+            <li>
+              <Icon name="pin" />
+              <div>
+                <strong>{negocio.direccion.calle}</strong><br />
+                {negocio.direccion.ciudad}, {negocio.direccion.provincia}<br />
+                <a href={mapaLink} target="_blank" rel="noopener">Cómo llegar</a>
+              </div>
+            </li>
+            <li>
+              <Icon name="clock" />
+              <div>
+                {h.map((x) => (
+                  <>
+                    <strong>{x.etiqueta}</strong>: {x.abre} a {x.cierra} h<br />
+                  </>
+                ))}
+                {negocio.horarioCerrado}
+              </div>
+            </li>
+            <li>
+              <Icon name="phone" />
+              <div>
+                <a href={`tel:+${negocio.whatsapp}`}>{negocio.telefonoVisible}</a> (llamadas y WhatsApp)
+              </div>
+            </li>
+            <li>
+              <Icon name="instagram" />
+              <div>
+                <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}</a>
+              </div>
+            </li>
+          </ul>
+          <a class="btn btn--wa btn--lg" href={waLink(mensajeTurno)} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={24} /> Escribinos por WhatsApp
+          </a>
+        </div>
+        <div class="mapa">
+          <iframe
+            src={mapaEmbed}
+            title={`Mapa: ${negocio.nombre}, ${direccionCompleta}`}
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+  <WhatsAppFlotante />
+
+  {
+    antesDespues.length > 0 && (
+      <script>
+        document.querySelectorAll<HTMLInputElement>('.ad__range').forEach((r) => {
+          const fig = r.closest<HTMLElement>('.ad');
+          r.addEventListener('input', () => fig?.style.setProperty('--pos', `${r.value}%`));
+        });
+      </script>
+    )
+  }
+</Base>
